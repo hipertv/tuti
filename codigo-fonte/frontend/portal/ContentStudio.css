@@ -1,0 +1,11 @@
+.content-studio, .content-studio .studio-grid, .content-studio .studio-fields {
+  display:grid; min-width:0; gap:1.25rem; align-items:start;
+}
+.content-studio .studio-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr))}
+.content-studio .studio-fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+.content-studio details {margin-top:1rem}
+.content-studio summary {cursor:pointer;font-weight:600}
+.content-studio label, .content-studio input, .content-studio select {min-width:0;max-width:100%}
+.content-studio .studio-empty {border:1px dashed hsl(var(--border));border-radius:.9rem;padding:2.5rem 1.5rem;text-align:center}
+.content-studio figure {display:grid;gap:.8rem;margin-top:1.1rem}
+.content-studio img {max-width:100%;height:auto;border-radius:.9rem}

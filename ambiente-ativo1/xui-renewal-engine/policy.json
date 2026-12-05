@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "version": 2,
+  "ownerId": "u4xy37nvq6o4gpz",
+  "rules": [
+    {
+      "panelId": "jo7ekywccw5nwsq",
+      "packageId": "1",
+      "endpointHash": "1bca2c5980cc70f870294aa36a5d8d09d8db5a9d899e41158071fd74f98ad584",
+      "credentialHash": "14316aa7544e29cf83f3fb91be825218c1491ec58e161ff4c082ff9806a32191",
+      "maxConnections": 1
+    }
+  ]
+}

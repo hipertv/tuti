@@ -1,0 +1,47 @@
+.portal .fields.reports-columns {
+  align-items: stretch;
+}
+.portal .reports-bar {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  margin-top: 0.45rem;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: hsl(var(--muted));
+  color: var(--company);
+  accent-color: var(--company);
+}
+.portal .reports-bar::-webkit-progress-bar {
+  background: hsl(var(--muted));
+}
+.portal .reports-bar::-webkit-progress-value {
+  background: var(--company);
+  border-radius: 1rem;
+}
+.portal .reports-bar::-moz-progress-bar {
+  background: var(--company);
+  border-radius: 1rem;
+}
+.portal label.reminder-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.85rem 0.25rem;
+  cursor: pointer;
+  border-top: 1px solid hsl(var(--border));
+}
+.portal .reminder-row > span:first-of-type {
+  flex: 1 1 12rem;
+}
+.portal label.reminder-row input[type="checkbox"] {
+  min-height: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--company);
+}

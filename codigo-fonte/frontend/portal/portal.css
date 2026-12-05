@@ -1,0 +1,261 @@
+html.dark {
+  color-scheme: dark;
+}
+html:not(.dark) {
+  color-scheme: light;
+}
+.portal {
+  @apply mx-auto max-w-6xl px-5 pb-16 text-sm sm:px-8;
+  overflow-wrap: anywhere;
+}
+.portal header {
+  @apply mb-9 flex min-h-20 items-center justify-between gap-2 border-b;
+}
+.portal h1 {
+  @apply text-3xl font-semibold tracking-tight sm:text-4xl;
+}
+.portal h2 {
+  @apply mb-4 text-lg font-semibold tracking-tight;
+}
+.portal h3 {
+  @apply mb-2 text-base font-semibold;
+}
+.portal .box {
+  @apply min-w-0 rounded-2xl border bg-card p-5 shadow-sm sm:p-6;
+}
+.portal .kicker {
+  @apply mb-3 text-[11px] font-bold uppercase tracking-widest text-muted-foreground;
+}
+.portal .hint {
+  @apply my-2 text-sm leading-relaxed text-muted-foreground;
+}
+.portal .action {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-card px-4 py-2 text-center font-semibold transition-colors hover:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50;
+}
+.portal .primary {
+  @apply border-amber-400 bg-amber-400 text-zinc-950 hover:bg-amber-300;
+}
+.portal :focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-amber-500;
+}
+.portal form {
+  @apply space-y-4;
+}
+.portal label {
+  @apply block font-medium;
+}
+.portal label input,
+.portal textarea,
+.portal select {
+  @apply mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 font-normal;
+}
+.portal .line {
+  @apply space-y-1 border-t py-4;
+}
+.portal .line p {
+  white-space: pre-wrap;
+}
+.portal .note {
+  @apply my-4 rounded-xl border border-amber-500/60 bg-amber-500/10 px-4 py-3;
+}
+.portal .mark {
+  @apply inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-zinc-950;
+}
+.portal .cover {
+  @apply relative isolate overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 p-7 text-zinc-50 sm:p-10;
+}
+.portal .cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 95% -5%, #df951854, transparent 60%),
+    linear-gradient(110deg, #17181a, #111214);
+}
+.portal .cover::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -110px;
+  bottom: -285px;
+  width: 490px;
+  height: 490px;
+  border-radius: 50%;
+  border: 1px solid #fbbf2440;
+  box-shadow:
+    0 0 0 27px #fbbf2408,
+    0 0 0 28px #fbbf2430,
+    0 0 0 60px #fbbf2407,
+    0 0 0 61px #fbbf2420,
+    0 0 0 104px #fbbf2405,
+    0 0 0 105px #fbbf2416;
+}
+
+:root {
+  --company: #fbbf24;
+  --company-ink: #171717;
+}
+.portal .mark,
+.portal .action.primary,
+.portal .identity > span {
+  background: var(--company);
+  color: var(--company-ink);
+  border-color: var(--company);
+}
+.portal .action.primary:hover {
+  filter: brightness(0.95);
+}
+.portal.authenticated {
+  max-width: 1540px;
+}
+.portal.authenticated > header {
+  margin-bottom: 1.25rem;
+}
+.workgrid {
+  display: grid;
+  grid-template-columns: 255px minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+.deskmenu {
+  @apply sticky top-4 rounded-2xl border bg-card p-4;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.portal .drawer {
+  @apply m-0 border-r bg-card p-5 text-foreground;
+  width: min(350px, 94vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.drawer::backdrop {
+  background: #08090dbb;
+}
+.identity {
+  @apply mb-4 flex items-center gap-3 border-b pb-4;
+}
+.identity > span {
+  @apply flex size-10 shrink-0 items-center justify-center rounded-xl text-base font-bold;
+}
+.portal .sectionTitle {
+  @apply mb-1 mt-5 flex w-full items-center justify-between px-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground;
+}
+.navrow {
+  @apply my-0.5 flex min-h-9 items-stretch rounded-lg;
+}
+.navrow:hover {
+  @apply bg-muted;
+}
+.navrow.chosen {
+  background: color-mix(in srgb, var(--company) 15%, transparent);
+  box-shadow: inset 3px 0 var(--company);
+}
+.navrow a {
+  @apply flex min-w-0 flex-1 items-center gap-2 px-2.5 py-2 text-[13px] font-medium;
+}
+.navrow a svg {
+  flex-shrink: 0;
+}
+.navrow button {
+  @apply flex w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground;
+}
+.navrow button[aria-pressed="true"] {
+  @apply text-primary;
+}
+.navrow .badge,
+.portal .tag {
+  @apply inline-flex rounded-full border bg-muted px-2 py-1 text-xs font-medium;
+}
+.portal .tiles {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4;
+}
+.portal .tile {
+  @apply rounded-2xl border bg-card p-5 transition-colors hover:border-primary;
+}
+.portal .tile p {
+  @apply mb-1 mt-5 text-sm font-medium;
+}
+.portal .tile strong {
+  @apply block text-3xl font-bold tracking-tight tabular-nums;
+}
+.portal small {
+  @apply text-xs text-muted-foreground;
+}
+.tile-icon {
+  @apply flex size-10 items-center justify-center rounded-xl text-primary;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.portal .trend {
+  width: 100%;
+  height: auto;
+}
+.trend.brand {
+  @apply text-primary;
+}
+.trend.green {
+  @apply text-emerald-600 dark:text-emerald-400;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trace {
+    stroke-dasharray: 1;
+    animation: draw-line 0.75s ease-out both;
+  }
+  @keyframes draw-line {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+.portal summary {
+  @apply cursor-pointer py-2 font-medium text-primary;
+}
+.portal .spread {
+  @apply flex flex-wrap items-center justify-between gap-2 border-t py-3;
+}
+.portal .link {
+  @apply inline-flex items-center gap-1 py-2 font-semibold text-primary underline-offset-4 hover:underline;
+}
+.portal .fields {
+  @apply grid min-w-0 grid-cols-1 items-end gap-4 md:grid-cols-2;
+}
+.portal .fields input,
+.portal .fields select {
+  min-width: 0;
+  max-width: 100%;
+}
+.portal .tools {
+  @apply flex flex-wrap items-center gap-3;
+}
+.portal fieldset {
+  min-width: 0;
+}
+.portal .action.mobilemenu {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .workgrid {
+    display: block;
+  }
+  .deskmenu {
+    display: none;
+  }
+  .portal .action.mobilemenu {
+    display: inline-flex;
+  }
+  .portal.authenticated {
+    padding-inline: 1rem;
+  }
+  .portal.authenticated h1 {
+    font-size: 1.6rem;
+  }
+  .portal.authenticated > header {
+    min-height: 66px;
+  }
+}

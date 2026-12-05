@@ -1,0 +1,74 @@
+.commercial-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 24px;
+    vertical-align: middle;
+}
+
+.commercial-switch .commercial-switch-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+}
+
+.commercial-switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #6b7280;
+    transition: background-color 180ms ease;
+    pointer-events: none;
+}
+
+.commercial-switch-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.22);
+    transition: transform 180ms ease;
+}
+
+.commercial-switch-input:checked
++ .commercial-switch-track {
+    background: #16a34a;
+}
+
+.commercial-switch-input:checked
++ .commercial-switch-track
+.commercial-switch-thumb {
+    transform: translateX(18px);
+}
+
+.commercial-switch-input:focus-visible
++ .commercial-switch-track {
+    outline: 2px solid #16a34a;
+    outline-offset: 3px;
+}
+
+.commercial-switch-input:disabled {
+    cursor: not-allowed;
+}
+
+.commercial-switch-input:disabled
++ .commercial-switch-track {
+    opacity: .45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .commercial-switch-track,
+    .commercial-switch-thumb {
+        transition: none;
+    }
+}

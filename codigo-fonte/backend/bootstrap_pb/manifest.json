@@ -1,0 +1,28 @@
+{
+  "schema": "2aa79719b8f5d52e5777b3431e161d91b1469228e7358a5ec62bbcfb0fca0c20",
+  "migrations": {
+    "0001_create_iptv_saas_schema.js": "b397a2b762fbd3e4f010bd98f7aab5995d249ff2ce501ca7c4241db3039731ef",
+    "0002_seed_admin_and_settings.js": "0303e3ad4b25ac2ab9633ebffc271fc246f6d2cae775638b22034cff2d266111",
+    "0003_seed_initial_iptv_demo_data.js": "aeac8d35d297f803e122c39c9e3067be706f397d5eefba9b9c714307994766cd",
+    "0004_ai_layer_schema_and_agents.js": "6a3de1ca6a54705b6ac25988af6b7c424675f95e0f7e514ee8166cf8bc83de1b",
+    "0005_mark_demo_data_as_example.js": "f99329e702ca9fbb100da825cb4402d3122020a9e1cd5d4391b699cbe3ae6a12",
+    "0006_security_admin_only.js": "f813dbf2254bdd6e0e2145052d327c3fdece3438a17d56ba1eb2f56b0b00d9b8",
+    "0007_lab_auth_test.js": "e444179d706e3a7a84c07c87f7398a0ed089bcc172415ae76e0294b05acafefe",
+    "0008_initialize_ai_settings.js": "ef4eff9cf0942daa2d1e3d8793d5a0d1d51ded67965d2c4ff35059aa91cb77a9",
+    "0009_domain_auth_rotation.js": "8c83ae7a5717d9b79fd9f42a15b72688a99195881e672a1455401820d09382d3",
+    "1753948800_aatualiza_invoice_credits.js": "915567555c1118550674de2dcda683084f60ba6594a1e3b99dafaf15020e3ac2",
+    "1753948801_auto_sync_and_removal.js": "135b3b4f74fbe8e1055d1e99113377bdc6a498b0d02ea2b8db4649f49c76755f",
+    "1753948900_credit_transactions_and_settings.js": "18918059623b299c94c2fffef523b32d9135edd64bbd879136607496f5842c73",
+    "1753948905_credit_tx_alignment.js": "5411c3ed2602f4c060b71701b3c13a044574324e4690a36c8d6bdc39eb415949",
+    "1753950000_sigma_removed_servers_plans.js": "3af5c97019f2198b0195b7bf37e3213c248ab70d32bdc44900cb02eace57c37b",
+    "1754000000_delete_example_records.js": "2aaf458dc6884d5a029ae9eb069f54a2dbd2f3561181f078f3da50e2ae59d1c3",
+    "1754000001_billing_templates_messages.js": "975fe77a3a3ab095eb5bb9377449569db97dcb0619330fb6e3e0166b729cf39a",
+    "1796220000_xui_native_foundation.js": "03d44b60703b2ae480b57bca646882afbf9a854892be37807818bfd537213db1",
+    "1796220001_xui_credentials.js": "54b12d51c9801999618c8cf161ad84782ef597503ab29731ec43912f648c3966",
+    "1796220002_xui_panel_configuration.js": "68da5f0f2ab6150ae2cbea7ebe1fb196f5e638dc4e6ed5f66023804cab989b3b",
+    "1796220003_xui_native_plans.js": "afeb446a3de5765edd4bffec7b45017e4b31e8b0ce0d2f4ddc2fc83fc6b0b9bc",
+    "1796220004_xui_trial_requests.js": "f4495e468eeed8e617102ac3a36c6b0fecdd6a6de96a78fcb80274b5e6d2c8db",
+    "1796220005_xui_native_clients.js": "d0f14769bbd34b0dbf75cc904c91b555f8c58efdfa45208eda810b17b796e2f5",
+    "1796220006_xui_clients_backfill.js": "b912cf2b22a193b1fe3ccb0bb78d57c5d4fa7140615fcf957278beff7c298c0a"
+  }
+}
