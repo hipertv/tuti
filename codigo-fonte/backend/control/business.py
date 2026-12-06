@@ -113,6 +113,10 @@ CREATE TABLE IF NOT EXISTS business_lab_ledger(
  CHECK(debit=0 OR debit=amount),UNIQUE(company_id,rid),
  FOREIGN KEY(company_id,origin) REFERENCES business_resellers(company_id,id),
  FOREIGN KEY(company_id,target) REFERENCES business_resellers(company_id,id));
+CREATE TABLE IF NOT EXISTS business_lab_credit_notes(
+ company_id TEXT NOT NULL,rid TEXT NOT NULL,notes TEXT NOT NULL,
+ PRIMARY KEY(company_id,rid),
+ FOREIGN KEY(company_id,rid) REFERENCES business_lab_ledger(company_id,rid));
 CREATE UNIQUE INDEX IF NOT EXISTS business_lab_reference ON business_lab_ledger(
  company_id,COALESCE(origin,''),target,reference) WHERE reference<>'' AND kind IN ('grant','transfer');
 CREATE TABLE IF NOT EXISTS business_lab_renewals(
@@ -373,8 +377,10 @@ def _read(db, c, d):
             db,
             """SELECT at,coalesce(origin,'') AS from_id,target AS to_id,
         amount AS amount_hundredths,debit AS debit_hundredths,origin_after AS origin_balance_hundredths,
-        target_after AS target_balance_hundredths,reference,kind,rid FROM business_lab_ledger
-        WHERE company_id=? ORDER BY seq DESC""",
+        target_after AS target_balance_hundredths,reference,kind,rid,
+        COALESCE((SELECT n.notes FROM business_lab_credit_notes n
+          WHERE n.company_id=business_lab_ledger.company_id AND n.rid=business_lab_ledger.rid),'') AS notes
+        FROM business_lab_ledger WHERE company_id=? ORDER BY seq DESC""",
             (c,),
         )
     ]
@@ -747,7 +753,7 @@ def _save_reseller(db, c, d, rid):
 
 
 def _credit(db, c, d, rid):
-    _fields(d, ("from_id", "to_id", "amount_hundredths", "reference", "lab"))
+    _fields(d, ("from_id", "to_id", "amount_hundredths", "reference", "notes", "lab"))
     check(d.get("lab") is True, "Confirme o lançamento exclusivo de homologação.")
     tree, rows = _tree(db, c)
     src = _s(d.get("from_id", ""), 160, False)
@@ -762,6 +768,7 @@ def _credit(db, c, d, rid):
         d["amount_hundredths"], max(1, _settings(db, c)["min_transfer_hundredths"])
     )
     ref = _s(d.get("reference", ""), 180, False)
+    notes = _s(d.get("notes", ""), 1000, False, multiline=True)
     debit, after = 0, None
     if src:
         tree.autorizar(src, dst, set(PERMISSIONS))
@@ -791,6 +798,8 @@ def _credit(db, c, d, rid):
         "transfer" if src else "grant",
         ref,
     )
+    if notes:
+        db.execute("INSERT INTO business_lab_credit_notes(company_id,rid,notes) VALUES(?,?,?)", (c, rid, notes))
     return dst
 
 

@@ -1,8 +1,0 @@
-GESTOR XUI - EXPORTACAO PRIVADA
-Data: 20261205-010027
-Arquivos de codigo: 2078
-Bancos exportados: 5
-Origem: VPS vmi3626084
-Codigo de desenvolvimento: 035
-Ambiente publicado: domain-v1
-Nao publicar dados privados no GitHub.

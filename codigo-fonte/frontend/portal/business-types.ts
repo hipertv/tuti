@@ -56,6 +56,7 @@ export type Business = {
     target_balance_hundredths: number;
     debit_hundredths: number;
     reference: string;
+    notes?: string;
     kind: string;
   }[];
   renewals: {

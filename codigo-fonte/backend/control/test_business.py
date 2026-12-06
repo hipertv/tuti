@@ -245,7 +245,7 @@ class BusinessTest(unittest.TestCase):
             "1234567",
             "x" * 257,
             12345678,
-            "Senha123\\n",
+            "Senha123\n",
         ):
             self.assertRaises(
                 ValueError,
@@ -257,6 +257,14 @@ class BusinessTest(unittest.TestCase):
         self.assertEqual(
             self.run_op("read")["resellers"], []
         )
+
+    def test_reseller_password_literal_backslash(self):
+        from . import reseller_credentials as rc
+
+        password = "Senha123\\n"
+        i = self.add("literal01", password=password)
+        self.assertTrue(rc.verify(self.db, self.a, i, password))
+        self.assertFalse(rc.verify(self.db, self.a, i, "Senha123\n"))
 
     def test_reseller_credentials_replay(self):
         from . import reseller_credentials as rc
@@ -549,6 +557,26 @@ class BusinessTest(unittest.TestCase):
         self.assertRaises(
             ValueError, self.run_op, "credit", q | dict(amount_hundredths=1.25)
         )
+
+    def test_credit_notes_private_and_idempotent(self):
+        target = self.add("nota001")
+        request = rid()
+        op = dict(to_id=target, amount_hundredths=1000, lab=True, notes="Ajuste\ncomercial")
+        self.run_op("credit", op, request=request)
+        self.run_op("credit", op, request=request)
+        self.assertEqual(self.row(target)["balance_hundredths"], 2000)
+        self.assertEqual(self.run_op("read")["ledger"][0]["notes"], "Ajuste\ncomercial")
+        self.assertEqual(self.run_op("read", company=self.b)["ledger"], [])
+        self.assertRaises(ValueError, self.run_op, "read", actor=self.b)
+        self.assertRaises(ValueError, self.run_op, "credit", op | dict(notes="outra"), request=request)
+
+    def test_credit_notes_invalid_rolls_back(self):
+        target = self.add("nota002")
+        op = dict(to_id=target, amount_hundredths=1000, lab=True)
+        for notes in ("x" * 1001, "invalid\x00", 123):
+            self.assertRaises(ValueError, self.run_op, "credit", op | dict(notes=notes))
+        self.assertEqual(self.row(target)["balance_hundredths"], 1000)
+        self.assertEqual(self.run_op("read")["ledger"][0]["notes"], "")
 
     def test_transfer_permissions_and_rollback(self):
         root = self.add("origem1")

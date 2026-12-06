@@ -190,7 +190,7 @@ export function ResellerForm(p: BusinessProps & { row?: Reseller; close: () => v
     d = p.data;
   const [parent, setParent] = useState(r?.parent_id || ""),
     [rights, setRights] = useState(r?.permissions || []),
-    [servers, setServers] = useState(r?.server_ids || []);
+    [servers, setServers] = useState(r?.server_ids || d.servers.map((x) => x.id));
   const [password, setPassword] = useState("");
   const [forcePassword, setForcePassword] = useState(
     r?.force_password_change ?? false
@@ -245,10 +245,7 @@ export function ResellerForm(p: BusinessProps & { row?: Reseller; close: () => v
   const availableServers = d.servers.filter(
     (x) => !superior || superior.server_ids.includes(x.id)
   );
-  const effectiveServers =
-    !r && servers.length === 0
-      ? availableServers.map((x) => x.id)
-      : servers;
+  const effectiveServers = servers.filter((id) => availableServers.some((x) => x.id === id));
 
   const allSelected =
     availableServers.length > 0 &&
@@ -457,10 +454,8 @@ export function ResellerForm(p: BusinessProps & { row?: Reseller; close: () => v
             </p>
           ) : (
             <p className="hint">
-              {servers.length} servidor(es) selecionado(s).
-              {!r && servers.length === 0
-                ? " Serão usados todos os servidores liberados para a conta."
-                : ""}
+              {effectiveServers.length} servidor(es) selecionado(s).
+              {effectiveServers.length === 0 ? " A revenda ficará sem servidores autorizados." : ""}
             </p>
           )}
           <section className="space-y-3">
@@ -1093,6 +1088,7 @@ function Credit(p: BusinessProps) {
         to_id: v.to,
         amount_hundredths: amount,
         reference: v.ref.trim(),
+        notes: v.notes.trim(),
         lab: true,
       },
       "Lançamento registrado no saldo local.",
@@ -1144,6 +1140,10 @@ function Credit(p: BusinessProps) {
               decimal
             />
             <Text name="ref" label="Referência do lançamento" required max={180} />
+            <label>
+              Observação particular (opcional)
+              <textarea name="notes" maxLength={1000} rows={3} placeholder="Não informe senhas ou tokens." />
+            </label>
           </fieldset>
           <p className="hint">
             {targets.length
@@ -1194,7 +1194,7 @@ function HistoryView({
             " → " +
             owner(d, x.to_id) +
             " · " +
-            (x.reference || "Sem referência"),
+            (x.reference || "Sem referência") + (x.notes ? " · Observação particular: " + x.notes : ""),
           value:
             credits(x.amount_hundredths) +
             " créditos · saldo de destino " +

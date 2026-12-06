@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import pb from "@/lib/pocketbase/client";
 import { Server, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,13 @@ const empty: CompleteXuiRegistration = {
 };
 const input = "mt-1 block w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm";
 type Group = { id: string; name: string };
+type EditablePanel = { id: string; name: string; revision: string; configuration: {
+  revision: string; primaryDns: string; randomDns: string[]; timezone: string;
+  displayOrder: number; maxClientConnections: number; maxServerClients: number;
+  templateLanguage: string; trialTemplate: string;
+} | null };
+const tenantPath = "/backend/v1/xui/tenant/panels";
+
 
 export default function XuiPanels() {
   const [rows, setRows] = useState<XuiPanel[] | null>(null);
@@ -52,6 +60,40 @@ export default function XuiPanels() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [integers, setIntegers] = useState<Record<string, string>>({});
   const lock = useRef(false);
+  const [editable, setEditable] = useState<EditablePanel[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  async function loadEditable() {
+    setEditable([]);
+    try {
+      const reply = await pb.send<{ success: boolean; data: EditablePanel[] }>(tenantPath, { method: "GET", requestKey: null });
+      if (reply.success && Array.isArray(reply.data)) setEditable(reply.data);
+    } catch { /* Optional authorization: no edit without a confirmed grant. */ }
+  }
+  async function saveEdit(panel: EditablePanel, action: "rename" | "settings" | "profile", formData: FormData) {
+    const str = (key: string) => String(formData.get(key) ?? "");
+    const num = (key: string, max: number) => {
+      const value = str(key);
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > max) throw new Error("INVALID_CONFIGURATION");
+      return Number(value);
+    };
+    const c = panel.configuration;
+    let body: Record<string, unknown>;
+    if (action === "rename") body = { panelId: panel.id, revision: panel.revision, name: str("name") };
+    else {
+      if (!c) throw new Error("CONFIGURATION_NOT_FOUND");
+      body = action === "settings" ? { panelId: panel.id, revision: c.revision, primaryDns: str("primaryDns"), randomDns: str("randomDns"), timezone: str("timezone"), displayOrder: num("displayOrder", 1000000) } : { panelId: panel.id, revision: c.revision, maxClientConnections: num("maxClientConnections", 1000000), maxServerClients: num("maxServerClients", 100000000), templateLanguage: str("templateLanguage"), trialTemplate: str("trialTemplate") };
+    }
+    // Never retry a write automatically, and discard stale authorizations.
+    setEditable([]);
+    try {
+      const reply = await pb.send<{ success: boolean }>(`${tenantPath}/${action}`, { method: "POST", body, requestKey: null });
+      if (!reply.success) throw new Error("SAVE_FAILED");
+      setNotice("Alteração local confirmada.");
+    } finally {
+      await load();
+    }
+  }
+
   const field = (name: keyof CompleteXuiRegistration, value: string | boolean) => {
     const invalidate = name === "apiKey" || name === "endpoint";
     setForm((prev) => ({ ...prev, [name]: value, ...(invalidate ? { groupId: "" } : {}) }));
@@ -84,7 +126,9 @@ export default function XuiPanels() {
   }
   async function load() {
     setRows(null);
+    setEditable([]);
     setRows(await listXuiPanels());
+    await loadEditable();
   }
   useEffect(() => {
     void run(load);
@@ -371,6 +415,42 @@ export default function XuiPanels() {
             >
               Verificar conexão
             </Button>
+            {editable.some((p) => p.id === row.id) && (
+              <Button variant="outline" disabled={busy} onClick={() => setEditing(editing === row.id ? null : row.id)}>
+                {editing === row.id ? "Fechar edição" : "Editar"}
+              </Button>
+            )}
+            {editing === row.id && editable.filter((p) => p.id === row.id).map((p) => (
+              <div key={`${p.id}:${p.revision}:${p.configuration?.revision ?? ""}`} className="w-full space-y-4 border-t pt-4 text-sm">
+                <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void run(() => saveEdit(p, "rename", data)); }}>
+                  <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+                    <label>Nome<input name="name" className={input} defaultValue={p.name} maxLength={150} required /></label>
+                    <Button type="submit" className="self-end">Salvar nome</Button>
+                  </fieldset>
+                </form>
+                {p.configuration && <>
+                  <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void run(() => saveEdit(p, "settings", data)); }}>
+                    <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+                      <label>DNS principal<input name="primaryDns" className={input} defaultValue={p.configuration.primaryDns} maxLength={500} /></label>
+                      <label>Fuso horário<input name="timezone" className={input} defaultValue={p.configuration.timezone} maxLength={100} required /></label>
+                      <label>DNS alternativos, um por linha<textarea name="randomDns" className={input} defaultValue={p.configuration.randomDns.join("\n")} maxLength={8000} /></label>
+                      <label>Ordem<input name="displayOrder" className={input} type="number" min={0} max={1000000} step={1} defaultValue={p.configuration.displayOrder} required /></label>
+                      <Button type="submit">Salvar DNS e exibição</Button>
+                    </fieldset>
+                  </form>
+                  <form onSubmit={(e) => { e.preventDefault(); const data = new FormData(e.currentTarget); void run(() => saveEdit(p, "profile", data)); }}>
+                    <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+                      <label>Limite de conexões por cliente<input name="maxClientConnections" className={input} type="number" min={0} max={1000000} step={1} defaultValue={p.configuration.maxClientConnections} required /></label>
+                      <label>Limite de clientes do servidor<input name="maxServerClients" className={input} type="number" min={0} max={100000000} step={1} defaultValue={p.configuration.maxServerClients} required /></label>
+                      <label>Idioma do modelo<input name="templateLanguage" className={input} defaultValue={p.configuration.templateLanguage} maxLength={30} /></label>
+                      <label>Modelo para teste<textarea name="trialTemplate" className={input} defaultValue={p.configuration.trialTemplate} maxLength={20000} rows={4} /></label>
+                      <p className="text-xs text-muted-foreground sm:col-span-2">Configurações locais; a aplicação dos limites nos motores XUI ainda depende de integração.</p>
+                      <Button type="submit">Salvar limites e modelo</Button>
+                    </fieldset>
+                  </form>
+                </>}
+              </div>
+            ))}
           </CardContent>
         </Card>
       ))}

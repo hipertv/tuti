@@ -51,6 +51,15 @@ type Catalog = {
   prefer_subdomains?: boolean;
   order_history?: boolean;
 };
+type ServerSettings = {
+  revision: string;
+  primary_dns: string;
+  alternate_dns: string;
+  timezone: string;
+  display_order: number;
+  template_language: string;
+  trial_template: string;
+};
 type Me = {
   identity_linked?: boolean;
   provisioning?: { status: string };
@@ -72,6 +81,7 @@ type Me = {
     messages?: { at: number; body: string; author: string }[];
   }[];
   servers: { id: string; revision: string; name: string; url: string }[];
+  server_settings?: Record<string, ServerSettings>;
   csrf: string;
 };
 const money = (c: number) =>
@@ -516,7 +526,7 @@ function App() {
   async function write<T>(action: string, data: object = {}) {
     // Preserve a request identifier across uncertain retries without keeping contact data in the map.
     const tagged =
-      ["checkout", "ticket", "profile", "server", "server.edit"].includes(action) ||
+      ["checkout", "ticket", "profile", "server", "server.edit", "server.settings"].includes(action) ||
       action.startsWith("business.") ||
       action.startsWith("clients.");
     const key =
@@ -701,8 +711,8 @@ function App() {
           Este cadastro grava a configuração no portal da empresa. A chave fica cifrada. O cadastro
           local não testa a conexão nem altera o XUI.
         </p>
-        {me.servers.map((s) => (
-          <div className="line" key={s.id + s.revision}>
+        {me.servers.map((row) => ({ ...row, settings: me.server_settings?.[row.id] })).map((s) => (
+          <div className="line" key={s.id + s.revision + (s.settings?.revision ?? "")}>
             <strong>{s.name}</strong>
             <p>{s.url}</p>
             <details>
@@ -754,6 +764,35 @@ function App() {
                 </button>
               </form>
             </details>
+            {s.settings && (
+              <details>
+                <summary>Configurações locais do servidor</summary>
+                <p className="hint">
+                  DNS, fuso e modelo ficam gravados para integração futura. Apenas a ordem de
+                  exibição tem efeito imediato nesta lista. Não testa nem altera o XUI.
+                </p>
+                <form onSubmit={submit(async (d) => {
+                  await write("server.settings", {
+                    id: s.id, revision: s.settings!.revision,
+                    settings: {
+                      primary_dns: d.primary_dns, alternate_dns: d.alternate_dns,
+                      timezone: d.timezone, display_order: Number(d.display_order),
+                      template_language: d.template_language, trial_template: d.trial_template,
+                    },
+                  });
+                  await load();
+                  setNotice("Configurações locais salvas.");
+                })}>
+                  <label>DNS principal<input name="primary_dns" maxLength={500} defaultValue={s.settings.primary_dns} /></label>
+                  <label>DNS alternativos (um por linha)<textarea name="alternate_dns" rows={4} maxLength={8000} defaultValue={s.settings.alternate_dns} /></label>
+                  <label>Fuso horário (IANA)<input name="timezone" required maxLength={100} defaultValue={s.settings.timezone} /></label>
+                  <label>Ordem de exibição<input name="display_order" type="number" min={0} max={1000000} step={1} required defaultValue={s.settings.display_order} /></label>
+                  <label>Idioma do modelo<input name="template_language" required maxLength={30} defaultValue={s.settings.template_language} /></label>
+                  <label>Modelo de mensagem de teste (use variáveis, não senhas reais)<textarea name="trial_template" rows={5} maxLength={20000} defaultValue={s.settings.trial_template} /></label>
+                  <button className="action" disabled={busy}>Salvar configurações locais</button>
+                </form>
+              </details>
+            )}
           </div>
         ))}
         <form

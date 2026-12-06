@@ -3,6 +3,9 @@
 import hmac, json, re, secrets, sqlite3, uuid, os
 from pathlib import Path
 from contextlib import closing
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import ipaddress
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, FileResponse
 from starlette.concurrency import run_in_threadpool
@@ -606,6 +609,112 @@ def server_view(key, row):
     )
 
 
+# Metadados locais: nao autoriza conexao nem modifica o motor XUI.
+_SERVER_SETTINGS_DEFAULT = dict(
+    primary_dns="", alternate_dns="", timezone="America/Sao_Paulo",
+    display_order=0, template_language="pt-BR", trial_template="",
+)
+
+
+def _server_dns(value):
+    value = saas._s(value, 500, False)
+    if not value:
+        return ""
+    # DNS de reproducao, nao endereco da API. Nao faz consultas de rede.
+    url = value if "://" in value else "http://" + value
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        if (parsed.scheme not in ("http", "https") or not host
+                or parsed.username is not None or parsed.password is not None
+                or parsed.path not in ("", "/") or parsed.query or parsed.fragment
+                or any(c.isspace() or c in "\\?#%" for c in url)
+                or (parsed.port is not None and not 1 <= parsed.port <= 65535)):
+            raise ValueError()
+        try:
+            address = ipaddress.ip_address(host)
+            host = f"[{address}]" if address.version == 6 else str(address)
+        except ValueError:
+            host = host.lower()
+            if (len(host) > 253 or not all(re.fullmatch(
+                    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                    for label in host.split("."))):
+                raise ValueError()
+        return parsed.scheme + "://" + host + (f":{parsed.port}" if parsed.port else "")
+    except ValueError:
+        raise ValueError("DNS inválido: informe somente domínio ou origem HTTP/HTTPS.") from None
+
+
+def _validate_server_settings(data):
+    if type(data) is not dict or set(data) != set(_SERVER_SETTINGS_DEFAULT):
+        raise ValueError("Confira os campos de configuração do servidor.")
+    dns = saas._s(data["alternate_dns"], 8000, False, multiline=True)
+    lines = [line for line in dns.splitlines() if line.strip()]
+    if len(lines) > 30:
+        raise ValueError("Informe até 30 DNS alternativos.")
+    tz = saas._s(data["timezone"], 100)
+    try:
+        ZoneInfo(tz)
+    except (ValueError, ZoneInfoNotFoundError):
+        raise ValueError("Informe um fuso horário IANA válido.") from None
+    lang = saas._s(data["template_language"], 30)
+    if not re.fullmatch(r"[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*", lang):
+        raise ValueError("Idioma do modelo inválido.")
+    return dict(
+        primary_dns=_server_dns(data["primary_dns"]),
+        alternate_dns="\n".join(dict.fromkeys(_server_dns(line) for line in lines)),
+        timezone=tz, display_order=saas._i(data["display_order"], 0, 1000000),
+        template_language=lang,
+        trial_template=saas._s(data["trial_template"], 20000, False, multiline=True),
+    )
+
+
+def _server_settings_view(db, key, cid, row):
+    # Compatibilidade com bases anteriores: leitura nao cria tabelas.
+    exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portal_server_settings'").fetchone()
+    saved = db.execute(
+        "SELECT box,revision FROM portal_server_settings WHERE company_id=? AND server_id=?",
+        (cid, row["id"]),
+    ).fetchone() if exists else None
+    aad = "server-settings:" + cid + ":" + row["id"]
+    if saved:
+        values = _validate_server_settings(json.loads(auth.unseal(key, saved[0], aad)))
+        rev = saved[1]
+    else:
+        values, rev = dict(_SERVER_SETTINGS_DEFAULT), 0
+    revision = mac(key, aad + ":" + str(rev) + ":" + server_view(key, row)["revision"])
+    return dict(values, revision=revision)
+
+
+def save_server_settings(db, key, cid, d):
+    # Chamado exclusivamente por change(), dentro da transacao autenticada.
+    if not db.in_transaction:
+        raise RuntimeError("Configuração exige transação.")
+    if type(d) is not dict or set(d) != {"id", "revision", "settings"}:
+        raise Denied("Confira os campos de configuração.", 400)
+    ident = saas._s(d["id"], 100)
+    revision = saas._s(d["revision"], 64)
+    row = db.execute("SELECT * FROM portal_servers WHERE company_id=? AND id=?", (cid, ident)).fetchone()
+    if not row:
+        raise Denied("Servidor indisponível.", 404)
+    current = _server_settings_view(db, key, cid, row)
+    if not hmac.compare_digest(current["revision"], revision):
+        raise Denied("Configuração alterada. Atualize a página.", 409)
+    values = _validate_server_settings(d["settings"])
+    # DDL aditiva, transacional, apenas no primeiro salvamento autorizado.
+    db.execute("""CREATE TABLE IF NOT EXISTS portal_server_settings(
+        company_id TEXT NOT NULL, server_id TEXT PRIMARY KEY REFERENCES portal_servers(id) ON DELETE CASCADE,
+        box BLOB NOT NULL, revision INTEGER NOT NULL CHECK(revision>0))""")
+    aad = "server-settings:" + cid + ":" + ident
+    box = auth.seal(key, json.dumps(values, ensure_ascii=False).encode(), aad)
+    updated = db.execute("""INSERT INTO portal_server_settings(company_id,server_id,box,revision) VALUES(?,?,?,1)
+        ON CONFLICT(server_id) DO UPDATE SET box=excluded.box,revision=portal_server_settings.revision+1
+        WHERE portal_server_settings.company_id=excluded.company_id""", (cid, ident, box))
+    if updated.rowcount != 1:
+        raise Denied("Configuração indisponível.", 409)
+    return {"id": ident}
+
+
 def edit_server(db, key, cid, d):
     saas._fields(d, ("id", "revision", "name", "url", "secret"))
     row = db.execute(
@@ -686,6 +795,7 @@ def _overview(db, key, c, token, s, state):
         )
         for t in feed["tickets"]
     ]
+    server_settings = {}
     servers = (
         [
             server_view(key, r)
@@ -696,6 +806,11 @@ def _overview(db, key, c, token, s, state):
         if state["allowed"]
         else []
     )
+    if state["allowed"]:
+        server_settings = {
+            r["id"]: _server_settings_view(db, key, cid, r)
+            for r in db.execute("SELECT id,name,url,box FROM portal_servers WHERE company_id=?", (cid,))
+        }
     return dict(
         identity_linked=has_identity(db) and bool(db.execute(
             "SELECT 1 FROM portal_pb_links WHERE company_id=?", (cid,)
@@ -711,7 +826,8 @@ def _overview(db, key, c, token, s, state):
         ai=ai.summary(db, cid, s["generation"]) if state["allowed"] else None,
         posts=feed["posts"],
         tickets=tickets,
-        servers=servers,
+        servers=sorted(servers, key=lambda r: (server_settings[r["id"]]["display_order"], r["name"].casefold(), r["id"])),
+        server_settings=server_settings,
         csrf=mac(key, "portal:" + token),
     )
 
@@ -786,6 +902,8 @@ def change(db, key, c, token, action, d, rid, origin):
         out = profile.save(db, cid, d)
     elif action == "ticket":
         out = saas.tenant_ticket(db, cid, s["generation"], d)
+    elif action == "server.settings":
+        out = save_server_settings(db, key, cid, d)
     elif action == "server.edit":
         out = edit_server(db, key, cid, d)
     elif action == "server":
@@ -899,7 +1017,78 @@ def _pb_license_decision(path, base, packet):
         return {"receipt": mac(key, "gx032.allow\n" + packet["mac"])}
 
 
-async def _pb_license_local(req, path, base):
+def _pb_license_decision_v2(path, base, packet):
+    """Consulta de licença por identidade vinculada; não autoriza objetos XUI.
+
+    Protocolo independente do perfil de titular único. A origem PocketBase
+    continua sendo confiável e deve autenticar o usuário antes de assinar.
+    """
+    from . import pb_sync
+
+    deny = Denied()
+    if type(packet) is not dict or set(packet) != {"payload", "mac"}:
+        raise deny
+    payload, signature = packet["payload"], packet["mac"]
+    if (type(payload) is not str or not payload.isascii() or len(payload) > 1800
+            or type(signature) is not str
+            or not re.fullmatch("[0-9a-f]{64}", signature)):
+        raise deny
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro",
+                                 uri=True, timeout=1)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN")
+        key = identity_key(db)
+        if not hmac.compare_digest(signature, mac(key, "gx036.check\n" + payload)):
+            raise deny
+        try:
+            fields = json.loads(payload)
+        except ValueError:
+            raise deny from None
+        if (type(fields) is not list or len(fields) != 12
+                or type(fields[0]) is not int or abs(now() - fields[0]) > 5
+                or any(type(fields[i]) is not str or not re.fullmatch("[0-9a-f]{64}", fields[i])
+                       for i in (1, 3, 4, 6, 11))
+                or type(fields[2]) is not str or not re.fullmatch("[0-9a-f]{32}", fields[2])
+                or any(type(fields[i]) is not int for i in (5, 7, 8))
+                or type(fields[9]) is not str or type(fields[10]) is not bool
+                or saas.settings(db)["base_domain"] != base
+                or not has_identity(db)):
+            raise deny
+        company = fields[2]
+        # O principal autenticado determina a empresa; o ID declarado não concede acesso.
+        link = db.execute(
+            "SELECT company_id,binding FROM portal_pb_links WHERE principal=?",
+            (fields[3],),
+        ).fetchone()
+        if not link or link["company_id"] != company:
+            raise deny
+        _, contact, binding = identity_owner(db, company, key)
+        if (not hmac.compare_digest(link["binding"], binding)
+                or not hmac.compare_digest(contact, fields[4])):
+            raise deny
+        row = db.execute(
+            """SELECT c.id,q.revision,q.attempts,c.slug,c.data,c.plan_id,c.generation,
+                      c.expires_at,c.trial,c.suspended,u.username
+               FROM saas_companies c JOIN portal_users u ON u.company_id=c.id
+               JOIN pb_outbox q ON q.company_id=c.id
+               WHERE c.id=? AND q.state='synced'""", (company,),
+        ).fetchone()
+        if not row:
+            raise deny
+        current = pb_sync._payload(row)
+        values = json.loads(current)
+        expected = fields[:5] + [values["revision"], digest(current), values["generation"],
+                                 values["expires"], values["plan"], values["trial"],
+                                 values["subject"]]
+        if json.dumps(expected, separators=(",", ":")) != payload:
+            raise deny
+        policy = saas.license_state(db, company, values["generation"])
+        if not policy["allowed"] or now() >= values["expires"] or abs(now() - fields[0]) > 5:
+            raise deny
+        return {"receipt": mac(key, "gx036.allow\n" + signature)}
+
+
+async def _pb_license_local(req, path, base, version=1):
     # Esta rota não encaminha a requisição ao roteador público.
     try:
         host = req.headers.getlist("host")
@@ -926,7 +1115,8 @@ async def _pb_license_local(req, path, base):
         ):
             raise Denied()
         packet = await web.payload(req, limit=2048)
-        result = await run_in_threadpool(_pb_license_decision, path, base, packet)
+        decision = _pb_license_decision_v2 if version == 2 else _pb_license_decision
+        result = await run_in_threadpool(decision, path, base, packet)
         return web.protect(JSONResponse(result))
     except Exception:
         # Não revelar existência de empresa, credencial, autorização ou licença.
@@ -946,6 +1136,8 @@ def app_for(path, key, origin, root):
     async def guard(req, call_next):
         if req.scope["path"] == "/internal/gx-license-v1":
             return await _pb_license_local(req, path, base)
+        if req.scope["path"] == "/internal/gx-license-v2":
+            return await _pb_license_local(req, path, base, version=2)
         try:
             mounted = web.mounted(req)
             host = req.headers.get("host", "")
