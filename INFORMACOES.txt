@@ -1,4 +1,0 @@
-Projeto: GESTOR XUI
-Data: 20261205-210122
-Release: e9c4510ed93532c8efab725ee5126df0b3d5ab59b2a6e185844e1493314e49bd
-Backup de codigo sem banco de dados

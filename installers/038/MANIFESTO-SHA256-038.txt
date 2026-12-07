@@ -1,0 +1,9 @@
+# MANIFESTO-SHA256-038.txt — hashes dos arquivos do instalador 0.3.8
+# Este arquivo DEVE ser preenchido com os hashes REAIS (via GERAR-ZIP-038.py na VPS)
+# ANTES de executar INSTALAR-038.sh. O instalador RECUSA qualquer linha PLACEHOLDER
+# (item 14 da auditoria: manifesto ausente ou com placeholders = instalação bloqueada).
+PLACEHOLDER INSTALAR-038.sh
+PLACEHOLDER ROLLBACK-038.sh
+PLACEHOLDER VALIDAR-038.sh
+PLACEHOLDER GERAR-ZIP-038.py
+PLACEHOLDER README-038.md

@@ -1,0 +1,328 @@
+/* Global styles - Tema, fonte, utilidades, animações e componentes globais */
+/* Tema do painel: preto/grafite com dourado (Gestor XUI) */
+
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 10% 4%;
+    --foreground: 45 30% 96%;
+
+    --card: 240 8% 7%;
+    --card-foreground: 45 30% 96%;
+
+    --popover: 240 10% 6%;
+    --popover-foreground: 45 30% 96%;
+
+    --primary: 43 96% 56%;
+    --primary-foreground: 240 10% 4%;
+
+    --secondary: 240 6% 12%;
+    --secondary-foreground: 45 30% 96%;
+
+    --muted: 240 6% 12%;
+    --muted-foreground: 45 12% 65%;
+
+    --accent: 240 6% 14%;
+    --accent-foreground: 45 30% 96%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 240 6% 14%;
+    --input: 240 6% 14%;
+    --ring: 43 96% 56%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 240 10% 5%;
+    --sidebar-foreground: 45 30% 96%;
+    --sidebar-primary: 43 96% 56%;
+    --sidebar-primary-foreground: 240 10% 4%;
+    --sidebar-accent: 240 6% 12%;
+    --sidebar-accent-foreground: 45 30% 96%;
+    --sidebar-border: 240 6% 14%;
+    --sidebar-ring: 43 96% 56%;
+
+    --chart-1: 43 96% 56%;
+    --chart-2: 38 92% 50%;
+    --chart-3: 45 30% 96%;
+    --chart-4: 0 72% 51%;
+    --chart-5: 150 60% 40%;
+  }
+
+  .dark {
+    /* Tema escuro: mesmo preto/grafite com dourado */
+    --background: 240 10% 4%;
+    --foreground: 45 30% 96%;
+
+    --card: 240 8% 7%;
+    --card-foreground: 45 30% 96%;
+
+    --popover: 240 10% 6%;
+    --popover-foreground: 45 30% 96%;
+
+    --primary: 43 96% 56%;
+    --primary-foreground: 240 10% 4%;
+
+    --secondary: 240 6% 12%;
+    --secondary-foreground: 45 30% 96%;
+
+    --muted: 240 6% 12%;
+    --muted-foreground: 45 12% 65%;
+
+    --accent: 240 6% 14%;
+    --accent-foreground: 45 30% 96%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 240 6% 14%;
+    --input: 240 6% 14%;
+    --ring: 43 96% 56%;
+
+    --sidebar-background: 240 10% 5%;
+    --sidebar-foreground: 45 30% 96%;
+    --sidebar-primary: 43 96% 56%;
+    --sidebar-primary-foreground: 240 10% 4%;
+    --sidebar-accent: 240 6% 12%;
+    --sidebar-accent-foreground: 45 30% 96%;
+    --sidebar-border: 240 6% 14%;
+    --sidebar-ring: 43 96% 56%;
+
+    --chart-1: 43 96% 56%;
+    --chart-2: 38 92% 50%;
+    --chart-3: 45 30% 96%;
+    --chart-4: 0 72% 51%;
+    --chart-5: 150 60% 40%;
+  }
+
+  /* NEVER REMOVE THIS */
+  section[aria-label='Notifications alt+T'] {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+@layer utilities {
+  /* KEEP ALL THE ANIMATIONS CLASSES THAT ARE USED BELOW */
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-in-up {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-in-down {
+    from {
+      transform: translateY(-10px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-out-up {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(-10px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out-down {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-down {
+    from {
+      transform: translateY(-10px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  @keyframes spotlight {
+    from {
+      opacity: 0;
+      transform: translate(-72%, -62%) scale(0.5);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, -40%) scale(1);
+    }
+  }
+
+  @keyframes count-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 0.92;
+    }
+  }
+
+  .animate-accordion-down {
+    animation: accordion-down 0.2s ease-out;
+  }
+
+  .animate-accordion-up {
+    animation: accordion-up 0.2s ease-out;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.5s ease-out;
+  }
+
+  .animate-fade-out {
+    animation: fade-out 0.5s ease-out;
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out;
+  }
+
+  .animate-fade-in-down {
+    animation: fade-in-down 0.6s ease-out;
+  }
+
+  .animate-fade-out-up {
+    animation: fade-out-up 0.6s ease-out;
+  }
+
+  .animate-fade-out-down {
+    animation: fade-out-down 0.6s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.6s ease-out;
+  }
+
+  .animate-slide-down {
+    animation: slide-down 0.6s ease-out;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-spotlight {
+    animation: spotlight 2s ease forwards;
+  }
+
+  .animate-count-pulse {
+    animation: count-pulse 0.6s ease-out;
+  }
+
+  .gold-glow {
+    box-shadow:
+      0 0 0 1px hsl(var(--primary) / 0.25),
+      0 0 24px hsl(var(--primary) / 0.12);
+  }
+
+  .text-gold-gradient {
+    background: linear-gradient(135deg, hsl(43 96% 56%), hsl(38 92% 50%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-out,
+  .animate-fade-in-up,
+  .animate-fade-in-down,
+  .animate-fade-out-up,
+  .animate-fade-out-down,
+  .animate-slide-up,
+  .animate-slide-down,
+  .animate-float,
+  .animate-spotlight,
+  .animate-count-pulse {
+    animation: none;
+  }
+}

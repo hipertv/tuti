@@ -1,0 +1,21 @@
+injectWorkspacePackages: false
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - date-fns@4.4.0
+  - baseline-browser-mapping@2.10.35
+  - electron-to-chromium@1.5.370
+
+overrides:
+  baseline-browser-mapping@<2.11.0: '^2.11.0'
+  browserslist@<4.28.7: '^4.28.7'
+  nanoid@<3.3.18: '^3.3.18'
+  # GHSA-rj75-hqrm-r3gf is fixed on both majors; tailwindcss 3 needs ^6, and
+  # forcing it onto 7.x (7.2.0) broke every variant (lg:, hover:).
+  postcss-selector-parser@<6.1.5: '^6.1.5'
+  postcss-selector-parser@>=7.0.0 <7.1.6: '^7.1.6'
+  react-router@>=7.12.0 <7.18.5: '^7.18.5'
+  source-map-js@<1.2.2: '^1.2.2'
+  tinypool@<2.1.2: '^2.1.2'
